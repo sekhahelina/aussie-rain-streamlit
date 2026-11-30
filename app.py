@@ -116,6 +116,13 @@ with col5:
     )
 
 if st.button("Зробити прогноз", width="stretch"):
+  has_cat = any(data[col] != "Unknown" for col in categorical_cols)
+  has_num = any(not np.isnan(data[col]) for col in numeric_cols)
+
+  if not (has_cat or has_num):
+    st.warning("Введіть дані для прогнозу!")
+    st.stop()
+
   pred, prob, all_probs = predict(data)
   if str(pred) == "No":
     st.success(f"Прогноз: Завтра опадів не передбачається (ймовірність: **{prob:.2%}**)")
