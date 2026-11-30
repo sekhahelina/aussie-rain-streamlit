@@ -116,12 +116,6 @@ with col5:
     )
 
 if st.button("Зробити прогноз", width="stretch"):
-  unknown_cols = [col for col in categorical_cols if data[col] == "Unknown"]
-  if unknown_cols:
-    st.info(
-        f"Для необраних категоріальних показників застосовано `Unknown`: {', '.join(unknown_cols)}."
-    )
-
   pred, prob, all_probs = predict(data)
   if str(pred) == "No":
     st.success(f"Прогноз: Завтра опадів не передбачається (ймовірність: **{prob:.2%}**)")
