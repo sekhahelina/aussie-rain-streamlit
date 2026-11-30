@@ -19,8 +19,12 @@ def predict(single_input):
   input_df = pd.DataFrame([single_input])
   input_df[numeric_cols] = imputer.transform(input_df[numeric_cols])
   input_df[numeric_cols] = scaler.transform(input_df[numeric_cols])
-  input_df[encoded_cols] = encoder.transform(input_df[categorical_cols])
-  X_input = input_df[numeric_cols + encoded_cols]
+
+  cat_df = input_df[categorical_cols].fillna("Unknown")
+  encoded_array = encoder.transform(cat_df)
+  encoded_df = pd.DataFrame(encoded_array, columns=encoded_cols, index=input_df.index)
+
+  X_input = pd.concat([input_df[numeric_cols], encoded_df], axis=1)
   pred = model.predict(X_input)[0]
   probs = model.predict_proba(X_input)[0]
   prob = float(probs[list(model.classes_).index(pred)])
@@ -70,7 +74,7 @@ with col1:
   for col in categorical_cols:
     opts = tuple(encoder.categories_[categorical_cols.index(col)])
     val = st.selectbox(col, opts, index=None, key=f"c_{col}")
-    data[col] = np.nan if val is None else val
+    data[col] = "Unknown" if val is None else val
 
 with col2:
   for col in [
@@ -110,13 +114,18 @@ with col5:
     data[col] = num_field(
         col, use_slider=False, step=0.2 if col == "Rainfall" else 0.1
     )
-      
+
 if st.button("Зробити прогноз", width="stretch"):
+  unknown_cols = [col for col in categorical_cols if data[col] == "Unknown"]
+  if unknown_cols:
+    st.info(
+        f"Для необраних категоріальних показників застосовано `Unknown`: {', '.join(unknown_cols)}."
+    )
+
   pred, prob, all_probs = predict(data)
   if str(pred) == "No":
     st.success(f"Прогноз: Завтра опадів не передбачається (ймовірність: **{prob:.2%}**)")
-    st.image('images/sun.jpg', width="stretch")
+    st.image("images/sun.jpg", width="stretch")
   else:
     st.warning(f"Прогноз: Очікуйте завтра дощ (ймовірність: **{prob:.2%}**)")
-    st.image('images/rain.webp', width="stretch")
-  
+    st.image("images/rain.webp", width="stretch")
